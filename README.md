@@ -61,6 +61,8 @@ This is on public GitHub Pages for now. Pages ask search engines not to index th
 - Each private hub has its own Access application in Cloudflare Zero Trust (team `kyraaulani.cloudflareaccess.com`), covering `brand-constellation.pages.dev/<folder>` and `*.brand-constellation.pages.dev/<folder>`, with the allowed emails in its policy.
 - The only copy of a private hub's files is this folder (and the live deploy). Back it up.
 
+**Kyra's own hub** (`kyra-aulani/`) is private too, but behind a passcode Worker instead of Access: `functions/kyra-aulani/_middleware.js` asks for `PASS_KYRA_AULANI` (if set) or `PASS_ADMIN` and keeps you signed in for 30 days. Open it at `https://brand-constellation.pages.dev/kyra-aulani/`; sign out with `?signout`. Its folder is not in git either.
+
 ## Client uploads (Add inspo)
 
 The Inspo page has a **+ Add inspo** button. Clients pick a photo or screenshot, add an optional note and enter their passcode once; the image appears under "Saved by you". Tap a saved image, then Remove twice, to delete it.
