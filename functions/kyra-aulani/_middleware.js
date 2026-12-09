@@ -35,7 +35,7 @@ button{padding:14px 16px;border:0;border-radius:999px;background:#3A0F07;color:#
 @media (prefers-color-scheme:dark){body{background:#221C19;color:#EEE8DE}input{border-color:rgba(238,232,222,.35)}button{background:#EEE8DE;color:#3A0F07}}
 </style></head><body>
 <form method="post"><h1>Brand Constellation</h1><p>Enter your passcode to open your hub.</p>
-<input type="password" name="code" autocomplete="current-password" aria-label="Passcode" autofocus required>
+<input type="password" name="code" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Passcode" autofocus required>
 ${error ? `<p class="err">${error}</p>` : ""}<button type="submit">Open</button></form></body></html>`;
 }
 const html = (body, status = 200, extra = {}) => new Response(body, { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex", ...extra } });
@@ -53,8 +53,10 @@ export async function onRequest({ request, env, next }) {
     return out;
   }
   if (request.method === "POST") {
-    const code = String((await request.formData()).get("code") || "");
-    const ok = [env.PASS_KYRA_AULANI, env.PASS_ADMIN].some(p => p && same(code, p));
+    const norm = v => String(v || "").normalize("NFC").trim();
+    const code = norm((await request.formData()).get("code"));
+    const passes = [env.PASS_KYRA_AULANI, env.PASS_ADMIN].map(norm).filter(Boolean);
+    const ok = passes.some(p => same(code, p));
     if (!ok) { await new Promise(r => setTimeout(r, 800)); return html(page("That passcode didn't match. Try again."), 401); }
     const exp = Date.now() + DAYS * 864e5;
     const val = encodeURIComponent(`${exp}.${await sign(secretOf(env), `kyra-aulani:${exp}`)}`);
