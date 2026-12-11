@@ -224,6 +224,13 @@ function sideHTML(hasRel) {
 }
 
 /* ---------- Blocks ---------- */
+const FC_P = (d, x = "") => `<path pathLength="1" d="${d}"${x}/>`, FC_C = (cx, cy, r, x = "") => `<circle pathLength="1" cx="${cx}" cy="${cy}" r="${r}"${x}/>`;
+const FC_ART = {
+  letter: FC_P("M18 40h84v54H18z") + FC_P("M18 40l42 32 42-32") + FC_P("M18 94l30-30M102 94L72 64") + FC_P("M60 10v16M52 18h16") + FC_P("M32 20v8M28 24h8M88 20v8M84 24h8"),
+  arch: FC_P("M26 106V58C26 36 44 22 60 12c16 10 34 24 34 46v48") + FC_P("M38 106V60c0-16 11-27 22-35 11 8 22 19 22 35v46") + FC_P("M18 106h84") + FC_P("M66 44a11 11 0 1 0 2 17 9 9 0 0 1-2-17") + FC_P("M38 92c8-8 14-8 22 0s14 8 22 0") + FC_C(50, 72, 1) + FC_C(74, 76, 1),
+  chart: FC_C(60, 60, 48) + FC_C(60, 60, 35) + FC_C(60, 60, 13) + FC_P("M60 12v13M60 95v13M12 60h13M95 60h13M26 26l9 9M85 85l9 9M94 26l-9 9M35 85l-9 9") + FC_P("M60 25L90 78H30z") + FC_C(60, 60, 3),
+  rose: FC_P("M60 50c-6-8 6-16 10-8 5 10-10 20-19 10-10-13 4-28 18-23 17 6 15 30-1 37-18 7-37-7-34-26 2-9 8-16 16-19") + FC_P("M34 44c-8 14 0 32 18 36M86 44c7 12 1 29-14 35") + FC_P("M60 80v32") + FC_P("M60 98c-14-2-20-10-22-18 12 0 20 6 22 18zM60 106c12-2 18-8 20-16-11 0-18 6-20 16z")
+};
 function blockHTML(b) {
   const h = b.heading ? `<h3>${b.heading}</h3>` : "";
   switch (b.type) {
@@ -245,6 +252,8 @@ function blockHTML(b) {
     }
     /* Proportional circles: items: [{ n, t }], note */
     case "flow": return `${h}<ol class="flow">${b.items.map((x, i) => `<li class="rise" style="--s:${Math.sqrt(x.n / b.items[0].n).toFixed(3)};--d:${i * 110}ms"><span class="flow-c">${x.n}</span><b>${x.t}</b></li>`).join("")}</ol>${b.note ? `<p class="flow-note">${b.note}</p>` : ""}`;
+    case "pageflow": return `${h}<div class="pf-key"><span><i class="pay"></i>Where money comes in</span><span><i></i>Page or step</span></div><div class="pf" tabindex="0" role="region" aria-label="${b.heading || "Website flowchart"}"><div class="pf-in" style="--n:${b.cols.length}"><svg aria-hidden="true"></svg>${b.cols.map(c => `<div class="pf-col"><h4>${c.t}</h4>${c.nodes.map(n => `<div class="pf-nd${n.pay ? " pay" : ""}" data-n="${n.id}"${n.to ? ` data-to="${n.to.join(" ")}"` : ""}><b>${n.t}</b>${n.d ? `<p>${n.d}</p>` : ""}${n.items ? `<ol>${n.items.map(i => `<li>${i}</li>`).join("")}</ol>` : ""}</div>`).join("")}</div>`).join("")}</div></div>`;
+    case "formcards": return `${h}<div class="fc${b.items.length === 1 ? " fc-one" : ""}">${b.items.map((x, i) => `<a class="fc-card rise" href="${x.href}"${x.href[0] === "#" ? "" : ` target="_blank" rel="noopener"`} style="--c:${x.c};--c2:${x.c2};--d:${i * 90}ms"><svg class="fc-art" viewBox="0 0 120 120" aria-hidden="true">${FC_ART[x.icon] || ""}</svg><span class="fc-txt"><b>${x.t}</b><span>${x.d}</span></span><em>${x.go || "Open the form"} <i aria-hidden="true">${x.href[0] === "#" ? "→" : "↗"}</i></em></a>`).join("")}</div>`;
     /* A week at a glance: days: [{ t, dots, tag, note }], foot */
     case "week": return `${h}<ol class="wk">${b.days.map(d => `<li class="${d.tag ? "wk-on" : ""}${d.dots ? "" : " wk-rest"}"><b>${d.t}</b><span class="wk-dots" aria-hidden="true">${"<i></i>".repeat(d.dots || 0)}</span><span class="wk-n">${d.note}</span>${d.tag ? `<em>${d.tag}</em>` : ""}</li>`).join("")}</ol>${b.foot ? `<p class="wk-foot">${b.foot}</p>` : ""}`;
     /* Winding path with photo medallions: items: [{ date, t, d, img, goal }] */
@@ -665,7 +674,7 @@ function route() {
   document.getElementById("hint").style.visibility = document.getElementById("orbit") ? "visible" : "hidden";
   bbInit();
   planNext();
-  upInit();
+  upInit(); pfWires();
   document.title = id === "home" || !(SEC[id] || PAGE[id]) ? `${CLIENT.name} · Brand Constellation` : `${(SEC[id] || PAGE[id]).title} · ${CLIENT.name}`;
   window.scrollTo(0, 0);
 }
@@ -1229,3 +1238,20 @@ new MutationObserver(() => requestAnimationFrame(pcFit)).observe(document.body, 
   const watch = () => document.querySelectorAll(".tl-row:not(.seen), .rise:not(.seen)").forEach(r => { r.classList.add("seen"); io.observe(r); });
   new MutationObserver(watch).observe(document.body, { childList: true, subtree: true }); watch();
 })();
+
+/* ---------- Website flowchart arrows ---------- */
+function pfWires() {
+  document.querySelectorAll(".pf-in").forEach(f => {
+    const svg = f.querySelector("svg"), b = f.getBoundingClientRect(); let o = ""; if (!b.width) return;
+    svg.setAttribute("viewBox", `0 0 ${f.offsetWidth} ${f.offsetHeight}`);
+    f.querySelectorAll("[data-to]").forEach(n => n.dataset.to.split(" ").forEach(id => {
+      const t = f.querySelector(`[data-n="${id}"]`); if (!t) return;
+      const a = n.getBoundingClientRect(), c = t.getBoundingClientRect(), x1 = a.right - b.left, y1 = a.top - b.top + Math.min(a.height / 2, 90), x2 = c.left - b.left, y2 = c.top - b.top + 26, d = (x2 - x1) / 2;
+      const p = Math.abs(a.left - c.left) < 5 ? `M${a.left - b.left + a.width / 2} ${a.bottom - b.top}V${c.top - b.top - 2}` : `M${x1} ${y1}C${x1 + d} ${y1} ${x2 - d} ${y2} ${x2 - 3} ${y2}`;
+      o += `<path d="${p}" marker-end="url(#pfar)"/>`;
+    }));
+    svg.innerHTML = `<defs><marker id="pfar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="pf-tip" d="M0 0L8 4L0 8z"/></marker></defs>${o}`;
+  });
+}
+addEventListener("resize", pfWires);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(pfWires);
